@@ -7,7 +7,7 @@ use std::process::{exit, Command};
 use std::thread;
 use std::time::Duration;
 
-const VERSION: &str = "0.4.0";
+const VERSION: &str = "0.4.1";
 
 // ANSI Color Codes
 const RESET: &str = "\x1b[0m";
@@ -37,7 +37,7 @@ fn main() {
   }
 
   let home = env::var("HOME").unwrap_or_else(|_| {
-    eprintln!("{RED}[ERROR]{RESET} Environment variable HOME tidak ditemukan.");
+    eprintln!("{RED}[ERROR]{RESET} HOME environment variable not found.");
     exit(1);
   });
   let user = env::var("USER").unwrap_or_else(|_| "riky".to_string());
@@ -66,14 +66,14 @@ fn main() {
     }
     "remove" | "rm" | "delete" => {
       if args.len() < 3 {
-        eprintln!("{RED}[ERROR]{RESET} Tentukan nama service yang akan dihapus.");
+        eprintln!("{RED}[ERROR]{RESET} Please specify the service name to remove.");
         exit(1);
       }
       cmd_remove(args[2].as_str(), &mut services, &config_file, &plist_dir);
       return;
     }
     "config" => {
-      println!("{BOLD}{CYAN}Lokasi Konfigurasi:{RESET} {}", config_file.display());
+      println!("{BOLD}{CYAN}Configuration Path:{RESET} {}", config_file.display());
       if let Ok(content) = fs::read_to_string(&config_file) {
         println!("\n{DIM}{content}{RESET}");
       }
@@ -93,14 +93,14 @@ fn main() {
     }
     "log" | "logs" => {
       if args.len() < 3 {
-        eprintln!("{RED}[ERROR]{RESET} Tentukan nama service untuk melihat log.");
+        eprintln!("{RED}[ERROR]{RESET} Please specify a service name to view logs.");
         exit(1);
       }
       let target = args[2].as_str();
       match services.get(target) {
         Some(cfg) => show_log(cfg),
         None => {
-          eprintln!("{RED}[ERROR]{RESET} Service tidak dikenal: {BOLD}{target}{RESET}");
+          eprintln!("{RED}[ERROR]{RESET} Unknown service: {BOLD}{target}{RESET}");
           exit(1);
         }
       }
@@ -108,14 +108,14 @@ fn main() {
     }
     "start" | "stop" | "restart" => {}
     _ => {
-      eprintln!("{RED}[ERROR]{RESET} Perintah tidak dikenal: {BOLD}{action}{RESET}\n");
+      eprintln!("{RED}[ERROR]{RESET} Unknown command: {BOLD}{action}{RESET}\n");
       print_help();
       exit(1);
     }
   }
 
   if args.len() < 3 {
-    eprintln!("{RED}[ERROR]{RESET} Target service dibutuhkan untuk perintah {BOLD}{action}{RESET}.\n");
+    eprintln!("{RED}[ERROR]{RESET} A target service is required for {BOLD}{action}{RESET}.\n");
     print_help();
     exit(1);
   }
@@ -155,24 +155,24 @@ fn cmd_add(
   // 1. One-liner: zbs add <nama> <bin> [args...] [--data-dir <path>]
   // 2. Interaktif: zbs add
   let (name, bin, raw_args, raw_data_dir) = if extra_args.is_empty() {
-    println!("{BOLD}{CYAN}Tambah Service Baru{RESET}");
-    let n = prompt("Nama service (misal: redis)");
+    println!("{BOLD}{CYAN}Add New Service{RESET}");
+    let n = prompt("Service name (e.g., redis)");
     if n.is_empty() || n == "all" {
-      eprintln!("{RED}[ERROR]{RESET} Nama service tidak valid.");
+      eprintln!("{RED}[ERROR]{RESET} Invalid service name.");
       exit(1);
     }
-    let b = prompt("Nama binary atau full path (misal: redis-server)");
+    let b = prompt("Binary name or full path (e.g., redis-server)");
     if b.is_empty() {
-      eprintln!("{RED}[ERROR]{RESET} Binary wajib diisi.");
+      eprintln!("{RED}[ERROR]{RESET} Binary name is required.");
       exit(1);
     }
-    let a = prompt("Argumen tambahan (opsional, enter jika kosong)");
-    let d = prompt("Data directory (opsional, enter jika kosong)");
+    let a = prompt("Additional arguments (optional, press Enter to skip)");
+    let d = prompt("Data directory (optional, press Enter to skip)");
     (n, b, a, d)
   } else if extra_args.len() >= 2 {
     let n = extra_args[0].clone();
     if n == "all" {
-      eprintln!("{RED}[ERROR]{RESET} Nama service tidak boleh 'all'.");
+      eprintln!("{RED}[ERROR]{RESET} Service name cannot be 'all'.");
       exit(1);
     }
     let b = extra_args[1].clone();
@@ -191,12 +191,12 @@ fn cmd_add(
     }
     (n, b, arg_list.join(" "), d_dir)
   } else {
-    eprintln!("{RED}[ERROR]{RESET} Format: zbs add <nama> <bin> [args...] [--data-dir <path>]");
+    eprintln!("{RED}[ERROR]{RESET} Usage: zbs add <name> <bin> [args...] [--data-dir <path>]");
     exit(1);
   };
 
   if find_bin(&bin).is_none() {
-    println!("{YELLOW}[WARN]{RESET}  Binary {BOLD}{bin}{RESET} belum ditemukan di PATH saat ini, tetap menyimpan konfigurasi.");
+    println!("{YELLOW}[WARN]{RESET}  Binary {BOLD}{bin}{RESET} was not found in PATH, saving configuration anyway.");
   }
 
   let expanded_args: Vec<String> = raw_args
@@ -226,9 +226,9 @@ fn cmd_add(
   save_services(config_file, services, home, user);
 
   if is_update {
-    println!("{GREEN}[UPDATED]{RESET} Service {BOLD}{name}{RESET} diperbarui.");
+    println!("{GREEN}[UPDATED]{RESET} Service {BOLD}{name}{RESET} updated.");
   } else {
-    println!("{GREEN}[ADDED]{RESET}   Service {BOLD}{name}{RESET} ditambahkan. Jalankan dengan: {CYAN}zbs start {name}{RESET}");
+    println!("{GREEN}[ADDED]{RESET}   Service {BOLD}{name}{RESET} added. Start it with: {CYAN}zbs start {name}{RESET}");
   }
 }
 
@@ -239,7 +239,7 @@ fn cmd_remove(
   plist_dir: &Path,
 ) {
   if !services.contains_key(target) {
-    eprintln!("{RED}[ERROR]{RESET} Service {BOLD}{target}{RESET} tidak ditemukan.");
+    eprintln!("{RED}[ERROR]{RESET} Service {BOLD}{target}{RESET} not found.");
     exit(1);
   }
 
@@ -254,7 +254,7 @@ fn cmd_remove(
   let user = env::var("USER").unwrap_or_default();
   save_services(config_file, services, &home, &user);
 
-  println!("{RED}[REMOVED]{RESET} Service {BOLD}{target}{RESET} dihapus dari konfigurasi.");
+  println!("{RED}[REMOVED]{RESET} Service {BOLD}{target}{RESET} removed from configuration.");
 }
 
 fn save_services(
@@ -263,7 +263,7 @@ fn save_services(
   home: &str,
   user: &str,
 ) {
-  let mut out = String::from("# Konfigurasi Service Zerobrew (zbs)\n\n");
+  let mut out = String::from("# Zerobrew Services Configuration (zbs)\n\n");
   for cfg in services.values() {
     out.push_str(&format!("[{}]\n", cfg.name));
     out.push_str(&format!("bin = {}\n", cfg.bin));
@@ -282,7 +282,7 @@ fn save_services(
     out.push('\n');
   }
   if let Err(e) = fs::write(config_file, out) {
-    eprintln!("{RED}[ERROR]{RESET} Gagal menyimpan konfigurasi: {e}");
+    eprintln!("{RED}[ERROR]{RESET} Failed to save configuration: {e}");
     exit(1);
   }
 }
@@ -295,7 +295,7 @@ fn ensure_default_config(config_file: &Path, home: &str, user: &str) {
     let _ = fs::create_dir_all(parent);
   }
   let default_content = format!(
-r#"# Konfigurasi Service Zerobrew (zbs)
+r#"# Zerobrew Services Configuration (zbs)
 
 [mysql]
 bin = mysqld_safe
@@ -376,24 +376,25 @@ fn load_services(config_file: &Path, home: &str, user: &str) -> BTreeMap<String,
 }
 
 fn print_help() {
-  println!("{BOLD}{CYAN}zbs{RESET} {DIM}v{VERSION}{RESET} - Zerobrew Service Manager untuk macOS launchd\n");
-  println!("{BOLD}PENGGUNAAN:{RESET}");
-  println!("  zbs <PERINTAH> [ARGUMEN]\n");
-  println!("{BOLD}PERINTAH:{RESET}");
-  println!("  {GREEN}start{RESET} <service|all>      Menjalankan service & auto-start saat login");
-  println!("  {RED}stop{RESET} <service|all>       Menghentikan service & menghapus auto-start");
-  println!("  {YELLOW}restart{RESET} <service|all>    Memulai ulang service yang berjalan");
-  println!("  {CYAN}add{RESET} [nama] [bin] [args]  Menambah/memperbarui service (interaktif / langsung)");
-  println!("  {RED}remove{RESET} <service>         Menghentikan dan menghapus service dari daftar");
-  println!("  {BLUE}list{RESET}                     Menampilkan status aktif, PID, dan plist");
-  println!("  {BLUE}info{RESET} [service]           Menampilkan detail binary, data dir, dan log");
-  println!("  {BLUE}log{RESET} <service>            Menampilkan 25 baris terakhir log error service");
-  println!("  {BLUE}config{RESET}                   Menampilkan lokasi dan isi file services.conf");
-  println!("  {CYAN}-h, --help{RESET}               Menampilkan bantuan ini");
-  println!("  {CYAN}-v, --version{RESET}            Menampilkan versi aplikasi\n");
-  println!("{BOLD}CONTOH MENAMBAH SERVICE:{RESET}");
-  println!("  zbs add                                                     {DIM}# Mode interaktif{RESET}");
+  println!("{BOLD}{CYAN}zbs{RESET} {DIM}v{VERSION}{RESET} - Zerobrew Service Manager for macOS launchd\n");
+  println!("{BOLD}USAGE:{RESET}");
+  println!("  zbs <COMMAND> [ARGUMENTS]\n");
+  println!("{BOLD}COMMANDS:{RESET}");
+  println!("  {GREEN}start{RESET} <service|all>      Start service(s) and enable auto-start at login");
+  println!("  {RED}stop{RESET} <service|all>       Stop service(s) and remove auto-start plist");
+  println!("  {YELLOW}restart{RESET} <service|all>    Restart running service(s)");
+  println!("  {CYAN}add{RESET} [name] [bin] [args]  Add or update a service (interactive or one-liner)");
+  println!("  {RED}remove{RESET} <service>         Stop and remove a service from configuration");
+  println!("  {BLUE}list{RESET}                     Display active status, PID, and plist paths");
+  println!("  {BLUE}info{RESET} [service]           Show resolved binary, data directory, and log path");
+  println!("  {BLUE}log{RESET} <service>            Tail the last 25 lines of the service error log");
+  println!("  {BLUE}config{RESET}                   Show path and contents of services.conf");
+  println!("  {CYAN}-h, --help{RESET}               Print this help message");
+  println!("  {CYAN}-v, --version{RESET}            Print version information\n");
+  println!("{BOLD}EXAMPLES:{RESET}");
+  println!("  zbs add                                                     {DIM}# Interactive mode{RESET}");
   println!("  zbs add redis redis-server --port 6379 --data-dir /opt/zerobrew/var/redis");
+  println!("  zbs start mysql");
   println!("  zbs remove redis");
 }
 
@@ -407,7 +408,7 @@ fn resolve_targets(
     vec![cfg.clone()]
   } else {
     let available: Vec<&str> = services.keys().map(String::as_str).collect();
-    eprintln!("{RED}[ERROR]{RESET} Service tidak dikenal: {BOLD}{target}{RESET}. Tersedia: {}, all", available.join(", "));
+    eprintln!("{RED}[ERROR]{RESET} Unknown service: {BOLD}{target}{RESET}. Available: {}, all", available.join(", "));
     exit(1);
   }
 }
@@ -466,20 +467,20 @@ fn start_service(cfg: &ServiceConfig, plist_dir: &Path) {
   let bin_path = match find_bin(&cfg.bin) {
     Some(path) => path,
     None => {
-      eprintln!("{RED}[ERROR]{RESET} Binary {BOLD}{}{RESET} untuk {} tidak ditemukan.", cfg.bin, cfg.name);
+      eprintln!("{RED}[ERROR]{RESET} Binary {BOLD}{}{RESET} for {} not found.", cfg.bin, cfg.name);
       return;
     }
   };
 
   if !cfg.data_dir.is_empty() && !Path::new(&cfg.data_dir).exists() {
-    println!("{YELLOW}[WARN]{RESET}  Direktori data {DIM}{}{RESET} belum ada.", cfg.data_dir);
+    println!("{YELLOW}[WARN]{RESET}  Data directory {DIM}{}{RESET} does not exist yet.", cfg.data_dir);
   }
 
   let plist_path = plist_dir.join(format!("local.zerobrew.{}.plist", cfg.name));
   let content = generate_plist(cfg, &bin_path);
 
   if let Err(e) = fs::write(&plist_path, content) {
-    eprintln!("{RED}[ERROR]{RESET} Gagal menulis plist untuk {}: {e}", cfg.name);
+    eprintln!("{RED}[ERROR]{RESET} Failed to write plist for {}: {e}", cfg.name);
     return;
   }
 
@@ -497,7 +498,7 @@ fn start_service(cfg: &ServiceConfig, plist_dir: &Path) {
       println!("{GREEN}[STARTED]{RESET} {BOLD}{}{RESET}", cfg.name);
     }
     _ => {
-      eprintln!("{RED}[FAILED]{RESET}  Gagal menjalankan {BOLD}{}{RESET}", cfg.name);
+      eprintln!("{RED}[FAILED]{RESET}  Failed to start {BOLD}{}{RESET}", cfg.name);
     }
   }
 }
@@ -512,7 +513,7 @@ fn stop_service(name: &str, plist_dir: &Path) {
     let _ = fs::remove_file(&plist_path);
     println!("{RED}[STOPPED]{RESET} {BOLD}{name}{RESET}");
   } else {
-    println!("{DIM}[INFO]{RESET}    {name} tidak dalam status aktif");
+    println!("{DIM}[INFO]{RESET}    {name} is not currently active");
   }
 }
 
@@ -563,7 +564,7 @@ fn list_services(services: &BTreeMap<String, ServiceConfig>, plist_dir: &Path) {
 }
 
 fn show_info(cfg: &ServiceConfig, plist_dir: &Path) {
-  let bin = find_bin(&cfg.bin).unwrap_or_else(|| "tidak ditemukan".to_string());
+  let bin = find_bin(&cfg.bin).unwrap_or_else(|| "not found".to_string());
   let plist_path = plist_dir.join(format!("local.zerobrew.{}.plist", cfg.name));
 
   println!("{BOLD}{CYAN}[{}]{RESET}", cfg.name);
@@ -580,15 +581,15 @@ fn show_info(cfg: &ServiceConfig, plist_dir: &Path) {
     if plist_path.exists() {
       plist_path.display().to_string()
     } else {
-      format!("{DIM}belum dibuat{RESET}")
+      format!("{DIM}not created{RESET}")
     }
   );
 }
 
 fn show_log(cfg: &ServiceConfig) {
-  println!("{BOLD}{CYAN}==> Log {} ({}) <=={RESET}", cfg.name, cfg.log_path);
+  println!("{BOLD}{CYAN}==> Logs for {} ({}) <=={RESET}", cfg.name, cfg.log_path);
   if !Path::new(&cfg.log_path).exists() {
-    println!("{DIM}File log belum tersedia.{RESET}");
+    println!("{DIM}Log file not available yet.{RESET}");
     return;
   }
   let _ = Command::new("tail")
