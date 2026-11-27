@@ -109,5 +109,3 @@ data_dir = {HOME}/Documents/SurrealDB
 ```
 
 ## License
-
-MIT
