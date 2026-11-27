@@ -9,7 +9,6 @@ use std::time::Duration;
 
 const VERSION: &str = "0.4.1";
 
-// ANSI Color Codes
 const RESET: &str = "\x1b[0m";
 const BOLD: &str = "\x1b[1m";
 const DIM: &str = "\x1b[90m";
@@ -151,9 +150,6 @@ fn cmd_add(
   home: &str,
   user: &str,
 ) {
-  // Mendukung 2 mode:
-  // 1. One-liner: zbs add <nama> <bin> [args...] [--data-dir <path>]
-  // 2. Interaktif: zbs add
   let (name, bin, raw_args, raw_data_dir) = if extra_args.is_empty() {
     println!("{BOLD}{CYAN}Add New Service{RESET}");
     let n = prompt("Service name (e.g., redis)");
@@ -243,7 +239,6 @@ fn cmd_remove(
     exit(1);
   }
 
-  // Hentikan dulu jika sedang berjalan
   let plist_path = plist_dir.join(format!("local.zerobrew.{target}.plist"));
   if plist_path.exists() {
     stop_service(target, plist_dir);
